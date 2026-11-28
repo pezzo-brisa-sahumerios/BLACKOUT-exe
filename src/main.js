@@ -1,152 +1,72 @@
 import * as THREE from 'three';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const state={difficulty:'normal',infection:0,inventory:[],evidence:[],completed:[],room:'hub',started:false,sound:true,failed:false};
-let scene,camera,renderer,clock,player,move={x:0,z:0},yaw=0,pitch=0,keys={},interactables=[],monster,monsterState='OBSERVACIÓN',lastMonsterMove=0,exitUnlocked=false;
-
-const difficultyConfig={easy:{light:1.35,monster:0.35,steps:1,startingTime:150},normal:{light:.72,monster:.7,steps:2,startingTime:110},hard:{light:.38,monster:1,steps:3,startingTime:75}};
-
-function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('visible');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('visible'),2200)}
-function setScreen(id){$$('.screen').forEach(e=>e.classList.remove('active'));if(id)$('#'+id).classList.add('active')}
-
-$('#start-btn').onclick=()=>{setScreen('difficulty')};
-$('#difficulty-back').onclick=()=>setScreen('menu');
-$$('[data-difficulty]').forEach(b=>b.onclick=()=>{state.difficulty=b.dataset.difficulty;$$('[data-difficulty]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');setTimeout(startGame,180)});
-$('#controls-btn').onclick=()=>showModal('<h3>CONTROLES</h3><p>WASD / flechas: movimiento<br>Ratón: mirar<br>E: interactuar<br>I: inventario<br>L: evidencias<br>ESC: menú de pausa</p>');
-$('#sound-btn').onclick=()=>{state.sound=!state.sound;$('#sound-btn b').textContent=state.sound?'ON':'OFF'};
-$('#modal-close').onclick=()=>setScreen(null);
-
-function showModal(html){$('#modal-content').innerHTML=html;setScreen('modal')}
-
-function startGame(){setScreen(null);$('#menu').style.display='none';$('#hud').classList.add('visible');$('#crosshair').classList.add('visible');state.started=true;initWorld();}
-
-function mat(color,rough=.8,emissive=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.15,emissive,emissiveIntensity:emissive?1:0})}
-function box(w,h,d,x,y,z,m,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=o.castShadow=true;parent.add(o);return o}
-
-function initWorld(){
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x05070a);scene.fog=new THREE.FogExp2(0x05070a,.035);
-  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,100);camera.rotation.order='YXZ';
-  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#game').appendChild(renderer.domElement);
-  clock=new THREE.Clock();player={x:0,z:18,y:1.65,rx:0};camera.position.set(0,1.65,18);
-  const amb=new THREE.AmbientLight(0x66808a,.18*difficultyConfig[state.difficulty].light);scene.add(amb);
-  const red=new THREE.PointLight(0xff1d12,3,22);red.position.set(0,5,0);scene.add(red);
-  buildHub();buildRansomware();buildTrojan();buildWorm();buildMonster();bindControls();animate();toast('SISTEMA COMPROMETIDO');
+const cfg={easy:{light:1.55,required:1,wrong:8,monster:20,hint:'Busca los objetos señalados con un brillo tenue. Aísla la amenaza y recupera una copia limpia.'},normal:{light:.85,required:2,wrong:16,monster:14,hint:'Revisa las evidencias del sector antes de decidir. El registro no cuenta toda la historia por sí solo.'},hard:{light:.48,required:3,wrong:25,monster:9,hint:'Contrasta la cronología, el origen y el comportamiento. Aislar el dispositivo equivocado acelera la propagación.'}};
+const rooms={ransomware:{label:'A // ARCHIVO',title:'RANSOMWARE',color:0xff3940,center:[-24,0],clues:[['EXTENSION .LOCK','Las fotos y documentos comparten una extensión nueva.','un archivo .lock'],['NOTA DE RESCATE','La nota apareció después de que los archivos dejaron de abrir.','la nota de rescate'],['BACKUP OFFLINE','La copia desconectada conserva una versión anterior.','la copia limpia'],['REGISTRO 03:14','Muchos archivos fueron renombrados en menos de un minuto.','renombrado masivo']],options:['Pagar el rescate para recuperar acceso','Aislar el equipo y restaurar desde una copia limpia','Reiniciar el servidor y reconectar la copia'],answer:1,lesson:'El ransomware cifra o bloquea datos y suele exigir un pago. Aísla el equipo afectado y restaura desde copias verificadas; pagar no garantiza recuperar los archivos.'},trojan:{label:'B // OBSERVATORIO',title:'TROYANO',color:0xff8a4c,center:[24,0],clues:[['JUEGO GRATIS','La aplicación pide desactivar la protección antes de instalar.','el instalador del juego'],['PROCESO OCULTO','Un proceso sin firma abre conexiones cuando la app parece cerrada.','el proceso sin firma'],['CÁMARA 02','La cámara registra actividad mientras la aplicación está en segundo plano.','la conexión desconocida'],['MANIFIESTO','La herramienta aprobada tiene firma válida y no inicia conexiones extrañas.','la aplicación firmada']],options:['Desinstalar el juego sospechoso y aislar su conexión','Permitirlo en el antivirus porque parece un juego conocido','Borrar todos los registros para ocultar la alerta'],answer:0,lesson:'Un troyano se disfraza de programa legítimo. No se propaga necesariamente por sí solo: convence al usuario para instalarlo. Verifica el origen, revoca permisos y aísla la actividad sospechosa.'},worm:{label:'C // NÚCLEO DE RED',title:'GUSANO',color:0x55d6c9,center:[0,-30],clues:[['NODO B','El primer registro de actividad anómala viene de este dispositivo.','el nodo B'],['TRÁFICO LATERAL','La misma petición aparece después en cuatro equipos conectados.','el tráfico lateral'],['PARCHE PENDIENTE','El servicio compartido no recibió una actualización crítica.','el servicio sin parche'],['PC ADMIN','Este equipo se conectó después; no fue el origen.','el PC de administración']],options:['Desconectar todos los dispositivos para siempre','Aislar el nodo inicial, contener la red y aplicar el parche','Reiniciar el nodo B y dejar la red conectada'],answer:1,lesson:'Un gusano puede replicarse y propagarse por la red sin que cada persona lo instale. Aísla el origen, limita conexiones, parchea el servicio vulnerable y verifica los equipos alcanzados.'}};
+const state={difficulty:'normal',infection:0,inventory:[],evidence:[],completed:[],room:'hub',started:false,sound:true,paused:false,final:false};
+let scene,camera,renderer,clock,ambient,monster,monsterMode='OBSERVACIÓN',monsterTimer=0,interactables=[],keys={},yaw=0,pitch=0,near=null,worldObjects=[],lastThreat=0,joy={x:0,z:0},modalAction=null,endingTimer=null;
+const mat=(color,rough=.8,emissive=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.18,emissive,emissiveIntensity:emissive?1.5:0});
+function box(w,h,d,x,y,z,m,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function addInteract(o,data){o.userData={...o.userData,...data};interactables.push(o);return o}
+function say(t){const e=$('#toast');e.textContent=t;e.classList.add('visible');clearTimeout(say.timer);say.timer=setTimeout(()=>e.classList.remove('visible'),2400)}
+function screen(id){$$('.screen').forEach(e=>e.classList.remove('active'));if(id)$('#'+id).classList.add('active')}
+function modal(html,action=null,label='CONTINUAR'){ $('#modal-content').innerHTML=html;$('#modal-close').textContent=label;modalAction=action;screen('modal');document.exitPointerLock?.(); }
+$('#start-btn').onclick=()=>screen('difficulty');$('#difficulty-btn').onclick=()=>screen('difficulty');$('#difficulty-back').onclick=()=>screen('menu');
+$$('[data-difficulty]').forEach(b=>b.onclick=()=>{$$('[data-difficulty]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');state.difficulty=b.dataset.difficulty;$('#difficulty-btn').innerHTML='DIFICULTAD: <b>'+b.querySelector('strong').textContent+'</b>'});
+$('#controls-btn').onclick=()=>modal('<h3>CONTROLES</h3><p><b>WASD / flechas</b> moverse · <b>Ratón</b> mirar · <b>E</b> interactuar<br><b>I</b> inventario · <b>L</b> evidencias · <b>Shift</b> correr · <b>ESC</b> liberar cursor.</p><p>En móvil usa el joystick y los botones táctiles. Acércate a objetos resaltados y míralos para interactuar.</p>');
+$('#sound-btn').onclick=()=>{state.sound=!state.sound;$('#sound-btn b').textContent=state.sound?'ON':'OFF';say(state.sound?'AUDIO ACTIVADO':'AUDIO DESACTIVADO')};
+$('#modal-close').onclick=()=>{if(modalAction){const fn=modalAction;modalAction=null;fn()}else{screen(null);if(state.failed)restartRoom()}};
+function begin(){if(renderer){$('#game').replaceChildren();renderer.dispose()}state.infection=0;state.inventory=[];state.evidence=[];state.completed=[];state.room='hub';state.started=true;state.failed=false;state.final=false;state.paused=false;interactables=[];worldObjects=[];keys={};yaw=0;pitch=0;$('#menu').classList.remove('active');$('#menu').style.display='none';$('#hud').classList.add('visible');$('#crosshair').classList.add('visible');$('#inventory').classList.remove('visible');$('#evidence').classList.remove('visible');screen(null);init();modal('<h3>ARCHIVO 0x20 // ÚLTIMO REGISTRO</h3><p>La instalación está aislada. El HUB conecta tres sectores comprometidos. Recupera evidencias, comprende cada incidente y contiene las amenazas.</p><p><small>ARCHIVIST: “El problema no siempre está donde aparece el error.”</small></p>',()=>{renderer.domElement.requestPointerLock?.();say('SISTEMA COMPROMETIDO')},'ENTRAR');}
+$('#start-btn').addEventListener('click',()=>{});$$('[data-difficulty]').forEach(b=>b.addEventListener('dblclick',begin));
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x05070a);scene.fog=new THREE.FogExp2(0x080a0c,.019);camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,120);camera.rotation.order='YXZ';renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('#game').appendChild(renderer.domElement);clock=new THREE.Clock();ambient=new THREE.AmbientLight(0x83949a,.18*cfg[state.difficulty].light);scene.add(ambient);const red=new THREE.PointLight(0xff2118,5,34);red.position.set(0,4,0);scene.add(red);buildHub();Object.keys(rooms).forEach(buildRoom);buildMonster();bind();updateHud();animate();}
+function floor(x,z,w,d,color=0x171a1c){box(w,.18,d,x,-.1,z,mat(color));for(let i=-w/2+2;i<w/2;i+=4)box(.025,.01,d,x+i,.005,z,mat(0x34383a))}
+function wall(x,z,w,d,h=4.8,color=0x222729){box(w,h,d,x,h/2,z,mat(color))}
+function lamp(x,z,color=0xff3430,intensity=2){const fixture=box(1.2,.09,.3,x,4.55,z,mat(color,.35,color));const l=new THREE.PointLight(color,intensity,14);l.position.set(x,4.25,z);scene.add(l);worldObjects.push({light:l,base:intensity,phase:Math.random()*6})}
+function door(name,x,z,entry){const d=box(2.2,3.8,.22,x,1.9,z,mat(0x301718,.5,0x390909));addInteract(d,{kind:'door',room:name,entry});box(2.6,.15,.4,x,4,z,mat(0x4b2728));const sign=box(1.1,.2,.04,x,3.55,z-.15,mat(rooms[name].color,.3,rooms[name].color));sign.userData.decorative=true;}
+function buildHub(){floor(0,0,20,20,0x111618);wall(0,-10,20,.4);wall(-10,0,.4,20);wall(10,0,.4,20);wall(0,10,20,.4);[-6,0,6].forEach((x,i)=>{const mon=box(2.4,1.45,.12,x,2.4,-9.72,mat(0x071215,.2,0x092a30));worldObjects.push({screen:mon,kind:'hubScreen',index:i})});for(let i=-1;i<=1;i++)lamp(i*6,0,i===0?0xff3932:0x46c9cc,i===0?1.6:.8);door('ransomware',-5,-9.68,[-24,7]);door('trojan',0,-9.68,[24,7]);door('worm',5,-9.68,[0,-36]);const exit=box(2,3.5,.3,0,1.75,9.7,mat(0x303437,.5,0x100000));addInteract(exit,{kind:'exit'});addInteract(box(1.5,1.2,.5,-7,1.1,7,mat(0x10191b,.3,0x082b30)),{kind:'document',title:'REGISTRO DEL ARCHIVIST',text:'“Los sistemas nunca se rompen solos.” El último acceso fue registrado antes del apagón. La firma de usuario está incompleta.'});}
+function buildRoom(id){const r=rooms[id],[cx,cz]=r.center;floor(cx,cz,20,20,id==='ransomware'?0x201617:id==='trojan'?0x171b1c:0x121b1c);wall(cx,cz-10,20,.4);wall(cx-10,cz,.4,20);wall(cx+10,cz,.4,20);wall(cx,cz+10,20,.4); // corridor from hub; keep entry wall open in its center
+  if(id==='ransomware'){box(7,4.8,.4,cx-6,2.4,cz+10,mat(0x222729));box(7,4.8,.4,cx+6,2.4,cz+10,mat(0x222729));}
+  if(id==='trojan'){box(7,4.8,.4,cx-6,2.4,cz+10,mat(0x222729));box(7,4.8,.4,cx+6,2.4,cz+10,mat(0x222729));}
+  if(id==='worm'){box(7,4.8,.4,cx-6,2.4,cz+10,mat(0x222729));box(7,4.8,.4,cx+6,2.4,cz+10,mat(0x222729));}
+  // open, walkable branch corridors join hub without loading screens
+  const hx=id==='ransomware'?-5:id==='trojan'?0:5;const endX=cx;const startZ=-9.8,endZ=cz+10;const midZ=(startZ+endZ)/2;const len=Math.abs(startZ-endZ);floor((hx+endX)/2,midZ,Math.max(4,Math.abs(endX-hx)+4),len,0x111516);wall((hx+endX)/2-2,midZ,.22,len,3.5);wall((hx+endX)/2+2,midZ,.22,len,3.5);
+  lamp(cx-6,cz-5,r.color,1.8);lamp(cx+6,cz+4,r.color,.7);for(let i=0;i<5;i++){const x=cx-7+(i%3)*7,z=cz-5+Math.floor(i/3)*8;const desk=box(2.8,1,.95,x,.65,z,mat(0x292a28));box(.12,.7,.12,x-1,0.25,z-.3,mat(0x171819));box(.12,.7,.12,x+1,0.25,z-.3,mat(0x171819));const screen=box(1.3,.8,.08,x,1.55,z-.35,mat(0x071314,.2,r.color));worldObjects.push({screen,kind:id,phase:i});}
+  r.clues.forEach((c,i)=>{const x=cx-7+(i%2)*14,z=cz-5+Math.floor(i/2)*8;const obj=box(.55,.14,.42,x,.95,z,mat(i===0?r.color:0x879497,.38,i===0?r.color:0x162326));addInteract(obj,{kind:'clue',room:id,index:i,name:c[0],text:c[1]});const glow=new THREE.PointLight(r.color,.45,3);glow.position.set(x,1.4,z);scene.add(glow)});
+  const console=box(2.1,1.4,.4,cx,1.05,cz-8.6,mat(0x091517,.22,r.color));addInteract(console,{kind:'console',room:id});const board=box(4,2,.15,cx,2.5,cz-9.75,mat(0x080e10,.28,r.color));worldObjects.push({screen:board,kind:'board',room:id});
+  const returnDoor=box(2,3.6,.2,cx,1.8,cz+9.7,mat(0x1d292b,.45,0x063b3d));addInteract(returnDoor,{kind:'return'});
+  // props, cables and warning signage give each sector a readable silhouette
+  for(let i=0;i<7;i++){const cable=box(.09,.08,5,cx-8+i*2.5,.07,cz+4,mat(i%2?r.color:0x22272a));cable.rotation.y=(i%2?.18:-.18)}
+  if(id==='ransomware'){for(let i=0;i<3;i++){const s=box(.32,.32,.05,cx-6+i*6,2.2,cz+9.45,mat(0xff2922,.3,0xff1a10));s.userData.decorative=true}}
+  if(id==='trojan'){const cam=box(.65,.3,.4,cx+8,3.8,cz-4,mat(0x171d1e,.3,0x32100a));cam.rotation.z=-.2}
+  if(id==='worm'){for(let i=0;i<5;i++){const rack=box(1.45,3.2,1.1,cx-8+i*4,1.6,cz+7,mat(0x111719,.65,0x042323));for(let j=0;j<4;j++)box(.8,.08,.04,cx-8+i*4,0.5+j*.65,cz+6.42,mat(i%2?r.color:0x287a70,.3,i%2?r.color:0x104e47))}}
 }
-
-function floorRoom(name,x,z,w,d,color=0x15191b){box(w,.12,d,x,-.06,z,mat(color));for(let i=-w/2;i<w/2;i+=4)box(.03,.01,d,x+i,.01,z,mat(0x252b2c))}
-
-function wallsAround(cx,cz,w,d){
-  box(w,5,.25,cx,2.5,cz-d/2,mat(0x202426));box(w,5,.25,cx,2.5,cz+d/2,mat(0x202426));box(.25,5,d,cx-w/2,2.5,cz,mat(0x202426));box(.25,5,d,cx+w/2,2.5,cz,mat(0x202426));
-}
-
-function buildHub(){floorRoom('hub',0,0,30,36);wallsAround(0,0,30,36);
-  box(30,.15,.12,0,4.7,18,mat(0x111416));
-  // corridor separators and doors
-  [-9,9].forEach(x=>{box(.25,4,12,x,2,-10,mat(0x161a1c));box(5,.25,.25,x,4,-16,mat(0x1b2022));});
-  makeDoor('ransomware',-12,-14,'A',2,4);makeDoor('trojan',0,-14,'B',2,4);makeDoor('worm',12,-14,'C',2,4);
-  // hub screens
-  for(let i=-2;i<=2;i++){box(2.2,1.25,.12,i*3,2.5,17.7,mat(0x090b0c));let screen=box(1.9,.95,.02,i*3,2.5,17.62,mat(0x261116,0.4,0x4c0808));screen.userData={} }
-  for(let i=0;i<6;i++){let light=new THREE.PointLight(i%2?0x3fc9d6:0xff352d,i?1:.1,9);light.position.set((i-3)*4,4,10);scene.add(light)}
-  addTerminal('hub-console',-6,3,10,'{ system: "CORROMPIDO" }','{ "status":"instalación aislada","amenaza":"desconocida" }');
-}
-
-function makeDoor(room,x,z,label,w,h){const d=box(w,h,.18,x,h/2,z,mat(0x291214,.5,0x220707));d.userData={type:'door',room,label};interactables.push(d);box(w+.5,.18,.35,x,h+.2,z,mat(0x3a1f20));}
-
-function buildRansomware(){floorRoom('ransom',-14,0,18,22,0x181718);wallsAround(-14,0,18,22);
-  addTerminal('ransom-terminal',-14,1,-8,'ARCHIVOS CIFRADOS','Identifica el archivo que pide rescate y restaura una copia limpia.');
-  // puzzle objects
-  ['REPORT.txt','FACTURA.pdf','sistema_core.dll','FOTO_FAMILIA.jpg'].forEach((name,i)=>{let x=-20+i*4,z=-2+(i%2)*5;let o=box(.9,.1,.7,x,.55,z,mat(i===2?0x7a2420:0x353b3c));o.userData={type:'evidence',room:'ransomware',name};interactables.push(o)});
-  let vault=box(3,2.5,.5,-14,1.25,-9.8,mat(0x2e3435,.4,0x260707));vault.userData={type:'puzzle',room:'ransomware'};interactables.push(vault);
-}
-
-function buildTrojan(){floorRoom('trojan',14,0,18,22,0x151a1b);wallsAround(14,0,18,22);
-  addTerminal('trojan-terminal',14,1,-8,'PROCESOS SOSPECHOSOS','Compara aplicaciones, procesos y conexiones antes de aislar el programa falso.');
-  ['CAMARA.exe','backup.exe','JUEGO.exe','UPDATE.dll'].forEach((name,i)=>{let o=box(.8,.7,.08,8+i*4,1.2,-2,mat(i===2?0x20393a:0x3a3030));o.userData={type:'evidence',room:'trojan',name};interactables.push(o)});
-  let cameraFeed=box(4,2,.15,14,2,-9.8,mat(0x1b2527,.3,0x0b2225));cameraFeed.userData={type:'puzzle',room:'trojan'};interactables.push(cameraFeed);
-}
-
-function buildWorm(){floorRoom('worm',0,-28,22,18,0x17191a);wallsAround(0,-28,22,18);
-  addTerminal('worm-terminal',0,1,-36,'TOPOLOGÍA DE RED','Localiza el dispositivo que inició la propagación y corta sus conexiones.');
-  ['SERVIDOR_A','NODO_B','SERVIDOR_C','PC_ADMIN'].forEach((name,i)=>{let x=-7+i*4.5,z=-25+(i%2)*-4;let o=box(1.2,.9,.8,x,.45,z,mat(i===3?0x173c3c:0x34393a));o.userData={type:'evidence',room:'worm',name};interactables.push(o)});
-  let node=box(3,2,.5,0,1,-36.8,mat(0x263f40,.4,0x081b1c));node.userData={type:'puzzle',room:'worm'};interactables.push(node);
-}
-
-function addTerminal(name,x,y,z,title,text){let t=box(2.5,1.8,.35,x,y,z,mat(0x101718));let s=box(2.15,1.45,.05,x,y,z+.19,mat(0x0c1618,.2,0x092e32));s.userData={type:'document',name,title,text};interactables.push(s)}
-
-function buildMonster(){
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.8,4,8),mat(0x08090a,.4,0x120101));body.position.y=1.8;g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),mat(0x090909));head.position.y=3.25;g.add(head);
-  for(let i=-1;i<=1;i++){let arm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.12,2.4,6),mat(0x090909));arm.position.set(i*1.05,1.7,(i===0?.35:0));arm.rotation.z=i*.35;g.add(arm)}
-  g.position.set(-7,0,-6);g.visible=false;scene.add(g);monster=g;
-}
-
-function bindControls(){
-  addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyI')toggleAside('inventory');if(e.code==='KeyL')toggleAside('evidence')});
-  addEventListener('keyup',e=>keys[e.code]=false);
-  renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock?.());
-  addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch-=e.movementY*.0025;pitch=Math.max(-1.45,Math.min(1.45,pitch))}});
-  $('#mobile-interact').ontouchstart=e=>{e.prevent.preventDefault?.();interact()};
-}
-
-function toggleAside(id){const el=$('#'+id);el.classList.toggle('visible');renderInventory()}
-function renderInventory(){const inv=$('#inventory-items');inv.innerHTML=state.inventory.length?state.inventory.map(x=>`<div class="item"><b>${x}</b></div>`).join(''):'<div class="item">Sin objetos</div>';const ev=$('#evidence-items');ev.innerHTML=state.evidence.length?state.evidence.map(x=>`<div class="evidence-item"><b>${x}</b><br>Evidencia registrada</div>`).join(''):'<div class="evidence-item locked">Sin evidencias</div>'}
-
-function addEvidence(name){if(!state.evidence.includes(name)){state.evidence.push(name);renderInventory();toast('EVIDENCIA REGISTRADA: '+name)}}
-
-function interact(){
-  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(interactables,false);if(!hits.length||hits[0].distance>3.5)return;
-  const o=hits[0].object,u=o.userData;
-  if(u.type==='document'){showDocument(u.title,u.text)}
-  else if(u.type==='evidence'){addEvidence(u.name);state.inventory.push(u.name);renderInventory();interactables=interactables.filter(x=>x!==o);o.visible=false}
-  else if(u.type==='puzzle')openPuzzle(u.room)
-  else if(u.type==='door')enterRoom(u.room,u.label)
-}
-
-function showDocument(title,text){showModal(`<h3>${title}</h3><p>${text}</p><p><small>Archivist: “Los sistemas nunca se rompen solos.”</small></p>`)}
-
-function openPuzzle(room){
-  if(state.completed.includes(room)){toast('SALA YA CONTENIDA');return}
-  let html='';
-  if(room==='ransomware')html='<h3>ISOLATION: RANSOMWARE</h3><p>Selecciona el elemento que representa mejor la acción maliciosa principal.</p><button class="p-answer" data-ok="0">sistema_core.dll — ejecutable legítimo</button><button class="p-answer" data-ok="1">Mensaje que cifra archivos y exige rescate</button><button class="p-answer" data-ok="0">FOTO_FAMILIA.jpg — archivo de imagen</button>';
-  if(room==='trojan')html='<h3>ISOLATION: TROYANO</h3><p>¿Qué aplicación parece disfrazar actividad sospechosa?</p><button class="p-answer" data-ok="1">JUEGO.exe — solicita permisos inusuales</button><button class="p-answer" data-ok="0">backup.exe — inicia solo una copia segura</button><button class="p-answer" data-ok="0">CAMARA.exe — transmite sin almacenar</button>';
-  if(room==='worm')html='<h3>ISOLATION: GUSANO</h3><p>¿Qué dispositivo debería aislarse primero para frenar la propagación lateral?</p><button class="p-answer" data-ok="1">PC_ADMIN — genera conexiones a varios nodos</button><button class="p-answer" data-ok="0">SERVIDOR_A — tráfico estable</button><button class="p-answer" data-ok="0">SERVIDOR_C — sin actividad externa</button>';
-  showModal(html);
-  $$('.p-answer').forEach(b=>b.onclick=()=>resolvePuzzle(room,b.dataset.ok==='1'));
-}
-
-function resolvePuzzle(room,success){
-  if(!success){increaseInfection(state.difficulty==='hard'?24:16);showModal(`<h3>DECISIÓN INCORRECTA</h3><p>${education(room,'error')}</p><p><b>Medida preventiva:</b> aislar el punto sospechoso y verificar evidencias antes de ejecutar acciones.</p>`);return}
-  state.completed.push(room);state.infection=Math.max(0,state.infection-15);addEvidence(room.toUpperColor?room.toUpperColor():room.toUpperCase());updateHub();showModal(`<h3>CONTENCIÓN COMPLETADA</h3><p>${education(room,'success')}</p>`);
-  if(state.completed.length===3)setTimeout(finalSequence,1500);
-}
-
-function education(room,type){const map={ransomware:'El ransomware cifra o bloquea información y suele exigir rescate. La copia de seguridad limpia y el aislamiento son claves.',trojan:'Un troyano se presenta como una aplicación útil mientras realiza acciones ocultas. Los permisos y procesos permiten detectarlo.',worm:'Un gusano se replica a través de conexiones. Separar el nodo afectado reduce la propagación lateral.'};return map[room]+(type==='success'?' Así se evitó que consumiera más sectores.':' Revisar registros y contrastar señales habría permitido evitar la infección.');}
-
-function enterRoom(room,label){if(room==='hub')return;const open=state.completed.includes(room);if(open){toast('ACCESO: '+label+' ACTIVO');}else{toast('ENTRANDO: SECTOR '+label);teleportToRoom(room)}}
-
-function teleportToRoom(room){if(room==='ransomware')camera.position.set(-14,1.65,8);if(room==='trojan')camera.position.set(14,1.65,8);if(room==='worm')camera.position.set(0,1.65,-21);state.room=room;$('#location').textContent='SECTOR // '+room.toUpperCase()}
-
-function increaseInfection(amount){state.infection=Math.min(100,state.infection+amount);$('#infection-bar').style.width=state.infection+'%';$('#infection-value').textContent=state.infection+'%';$('#damage').style.opacity='.7';setTimeout(()=>$('#damage').style.opacity='0',180);if(state.infection>=100)failure()}
-
-function failure(){state.failed=true;showModal(`<h3>INFECCIÓN CRÍTICA</h3><p>La criatura ha vuelto visible. El sistema consumió el entorno antes de que pudiera aislarse.</p><p><b>Lección:</b> ${education(state.room,'error')}</p>`)}
-
-function updateHub(){const count=state.completed.length;scene.fog.density=.035/(1+count*.35);if(count>=1)toast('ENERGÍA RESTAURADA // ACCESO ABIERTO');if(count>=2)toast('EL ARCHIVIST: “Hay amenazas que prefieren que las invites a entrar.”');if(count===3){exitUnlocked=true;toast('NÚCLEO RESTAURADO // SYSTEM RESTORED')};
-}
-
-function finalSequence(){showModal('<h3>SYSTEM RESTORED</h3><p>Las alarmas se detienen. La salida está abierta. Todo parece haber terminado.</p>');setTimeout(()=>{renderer.domElement.style.filter='invert(1)';$('#damage').style.opacity='.35';toast('UNKNOWN MESSAGE: “¿REALMENTE ELIMINASTE TODAS LAS AMENAZAS?”');setTimeout(()=>{renderer.domElement.style.filter='';monster.visible=true;monster.position.set(0,0,4);setTimeout(()=>showModal('<h3>FIN DE LA SIMULACIÓN</h3><p>BLACKOUT.exe continúa activo en algún sector desconocido.</p><p>Los sistemas nunca se rompen solos.</p>'),2200)},900)},2800)}
-
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);updateMovement(dt);updateMonster(dt);renderer.render(scene,camera)}
-
-function updateMovement(dt){if(!state.started)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);const strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);if(forward||strafe){const speed=(keys.ShiftLeft?5.2:3.1)*(state.difficulty==='hard'?1.08:1);const fx=-Math.sin(yaw),fz=-Math.cos(yaw);const rx=Math.cos(yaw),rz=-Math.sin(yaw);camera.position.x+= (fx*forward+rx*strafe)*speed*dt;camera.position.z+=(fz*forward+rz*strafe)*speed*dt;camera.position.x=Math.max(-13,Math.min(13,camera.position.x));camera.position.z=Math.max(-37,Math.min(18,camera.position.z));}
-  camera.rotation.y=yaw;camera.rotation.x=pitch;
-  let closest=null,dist=Infinity;const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);for(const o of interactables){if(!o.visible)continue;const h=ray.intersectObject(o,false)[0];if(h&&h.distance<3.5&&h.distance<dist){dist=h.distance;closest=o}}$('#interaction').classList.toggle('visible',!!closest)
-}
-
-function updateMonster(dt){if(!monster||!state.started)return;const cfg=difficultyConfig[state.difficulty];if(state.completed.length>=3)return;if(performance.now()-lastMonsterMove<10000/cfg.monster){return}lastMonsterMove=performance.now();const roll=Math.random();monster.visible=roll<(.55*cfg.monster);if(monster.visible){monsterState=roll<.25?'ACECHO':roll<.5?'OBSERVACIÓN':'APARICIÓN';const spots=[[-7,-6],[7,-6],[0,-12],[10,-2],[-10,5]];const s=spots[Math.floor(Math.random()*spots.length)];monster.position.set(s[0],0,s[1]);monster.lookAt(camera.position.x,1,camera.position.z)}else{monsterState='DESAPARICIÓN'}
-}
-
-// Return camera and objectives to a stable state on resize
-addEventListener('resize',()=>{if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
-
-$('#objectives').innerHTML='OBJETIVO // Investiga las tres salas y contiene las amenazas<br>ACCESOS // RANSOMWARE · TROYANO · GUSANO';
+function createCreature(){const g=new THREE.Group(),black=mat(0x08090a,.38,0x180707),skin=mat(0x171b1c,.48,0x080909),glow=mat(0xff201c,.2,0xff0800);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.95,4,7),black);torso.position.y=1.5;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.31,10,8),skin);head.position.y=2.35;g.add(head);for(let i=-1;i<=1;i+=2){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.055,.11,1.65,6),black);arm.position.set(i*.53,1.4,.05);arm.rotation.z=-i*.24;g.add(arm);const claw=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,5),black);claw.position.set(i*.72,.48,.12);claw.rotation.z=Math.PI;g.add(claw)}for(let i=-1;i<=1;i+=2){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),glow);eye.position.set(i*.12,2.38,-.27);g.add(eye)}for(let i=-1;i<=1;i+=2){const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.55,5),black);horn.position.set(i*.2,2.75,0);horn.rotation.z=-i*.22;g.add(horn)}return g}
+function buildMonster(){monster=createCreature();monster.visible=false;scene.add(monster);}
+function randomCreaturePosition(){const r=state.room==='hub'?null:rooms[state.room];if(r){const [x,z]=r.center;const spots=[[x-7,z-6],[x+7,z-5],[x-6,z+5],[x+6,z+6],[x,z]];const p=spots[Math.floor(Math.random()*spots.length)];return new THREE.Vector3(p[0],0,p[1])}return new THREE.Vector3((Math.random()-.5)*14,0,(Math.random()-.5)*12)}
+function bind(){addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyI')toggle('inventory');if(e.code==='KeyL')toggle('evidence');if(e.code==='Escape'&&state.started){state.paused=!state.paused;if(state.paused)modal('<h3>PAUSA</h3><p>El sistema no espera. Tu progreso está guardado durante esta partida.</p>',()=>{state.paused=false;renderer.domElement.requestPointerLock?.()})}});addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement&&!document.querySelector('.screen.active'))renderer.domElement.requestPointerLock?.()});addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0023;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0023))}});
+  const joyEl=$('#joystick'),knob=joyEl.querySelector('i');let active=false;joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId)});joyEl.addEventListener('pointermove',e=>{if(!active)return;const r=joyEl.getBoundingClientRect();joy.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.38)));joy.z=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.38)));knob.style.transform=`translate(${joy.x*28}px,${joy.z*28}px)`});joyEl.addEventListener('pointerup',()=>{active=false;joy.x=joy.z=0;knob.style.transform=''});$('#mobile-interact').onclick=interact;let look=null;$('#mobile-look').addEventListener('pointerdown',e=>{look={x:e.clientX,y:e.clientY}});$('#mobile-look').addEventListener('pointermove',e=>{if(!look)return;yaw-=(e.clientX-look.x)*.006;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-look.y)*.006));look={x:e.clientX,y:e.clientY}});$('#mobile-look').addEventListener('pointerup',()=>look=null);}
+function toggle(id){$('#'+id).classList.toggle('visible');renderLists()}
+function renderLists(){$('#inventory-items').innerHTML=state.inventory.length?state.inventory.map(x=>`<div class="item">▸ ${escapeHtml(x)}</div>`).join(''):'<div class="item muted">Sin herramientas todavía.</div>';$('#evidence-items').innerHTML=state.evidence.length?state.evidence.map(x=>`<div class="item">▸ ${escapeHtml(x)}</div>`).join(''):'<div class="item muted">Explora las salas para registrar pistas.</div>'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addEvidence(text){if(!state.evidence.includes(text)){state.evidence.push(text);renderLists();say('EVIDENCIA REGISTRADA // '+text)}}
+function interact(){if(!state.started||state.paused||!near)return;const u=near.userData;if(u.kind==='clue'){if(u.room!==state.room){say('EVIDENCIA FUERA DE SECTOR');return}addEvidence(`${rooms[u.room].title}: ${u.name} — ${u.text}`);state.inventory.push(u.name);near.visible=false;interactables=interactables.filter(o=>o!==near);updateHud();if(state.difficulty==='easy')say('PISTA: '+u.text)}else if(u.kind==='console')openPuzzle(u.room);else if(u.kind==='document')modal(`<h3>${u.title}</h3><p>${u.text}</p><p><small>Archivist: “Hay amenazas que prefieren que las invites a entrar.”</small></p>`);else if(u.kind==='door')enter(u.room,u.entry);else if(u.kind==='return')returnHub();else if(u.kind==='exit')exit();}
+function enter(id,entry){state.room=id;camera.position.set(entry[0],1.7,entry[1]);yaw=0;monster.visible=false;$('#location').textContent=rooms[id].label+' // '+rooms[id].title;say('SECTOR '+rooms[id].title+' // BUSCA REGISTROS Y DISPOSITIVOS');updateHud()}
+function returnHub(){state.room='hub';camera.position.set(0,1.7,7);yaw=Math.PI;monster.visible=false;$('#location').textContent='CENTRO // SECTOR 00';updateHud();say(state.completed.length===2?'ARCHIVIST: “El núcleo recuerda quién lo abrió.”':'REGRESO AL HUB // RESPIRA. OBSERVA.');}
+function openPuzzle(id){if(state.completed.includes(id)){say('SECTOR YA CONTENIDO');return}const r=rooms[id],have=state.evidence.filter(x=>x.startsWith(r.title+':')).length,needed=cfg[state.difficulty].required;let clueHtml=r.clues.map((c,i)=>`<li>${state.difficulty==='easy'||have>=needed?c[0]+': '+c[1]:(i<have?c[0]+': '+c[1]:'REGISTRO BLOQUEADO')}</li>`).join('');let intro=have<needed?`<p class="warning">Evidencias locales: ${have}/${needed}. Puedes intentar ahora, pero decidir sin suficientes indicios aumenta la infección.</p>`:`<p class="good">Evidencias suficientes (${have}/${needed}). Contrasta la información y elige una contención segura.</p>`;const options=r.options.map((o,i)=>`<button class="answer" data-answer="${i}">${o}</button>`).join('');modal(`<div class="eyebrow">TERMINAL DE CONTENCIÓN // ${r.title}</div><h3>${r.title}: ANÁLISIS</h3>${intro}<details><summary>REGISTROS ENCONTRADOS (${have})</summary><ul>${clueHtml}</ul></details><p>¿Qué acción reduce el riesgo sin destruir la evidencia?</p><div class="answers">${options}</div>`,null,'CERRAR');$$('.answer').forEach(b=>b.onclick=()=>resolve(id,Number(b.dataset.answer)===r.answer,have));}
+function resolve(id,success,have){const r=rooms[id];if(!success){const increase=cfg[state.difficulty].wrong;state.infection=Math.min(100,state.infection+increase);lastThreat=performance.now();monsterMode='ALERTA';monster.visible=true;monster.position.copy(randomCreaturePosition());updateHud();if(state.infection>=100){failure(id);return}modal(`<h3>DECISIÓN INSEGURA</h3><p>${r.lesson}</p><p>La instalación reacciona al error. Infección +${increase}%. Aún puedes explorar, reunir pruebas y volver a intentarlo.</p><p><small>ARCHIVIST: “El síntoma y el origen rara vez son el mismo lugar.”</small></p>`,()=>{renderer.domElement.requestPointerLock?.()});return}
+  state.completed.push(id);state.infection=Math.max(0,state.infection-12);state.inventory.push('Llave de sector '+String.fromCharCode(64+state.completed.length));updateHub();updateHud();addEvidence('CONTENCIÓN '+r.title+' // completada');modal(`<h3>SECTOR CONTENIDO</h3><p>${r.lesson}</p><p>Progreso guardado en esta partida. Puedes volver al HUB y afrontar los sectores en cualquier orden.</p><p><small>ARCHIVIST: “${state.completed.length===1?'Las puertas no estaban cerradas. Estaban esperando.':state.completed.length===2?'Cada reparación deja una huella.':'Ya casi puedes salir. ¿Quién te dijo que el sistema estaba solo?'}”</small></p>`,()=>{renderer.domElement.requestPointerLock?.();if(state.completed.length===3)setTimeout(finalSequence,900)});}
+function updateHub(){const n=state.completed.length;ambient.intensity=.18*cfg[state.difficulty].light+n*.12;scene.fog.density=Math.max(.006,.019-n*.003);worldObjects.filter(x=>x.kind==='hubScreen').forEach((x,i)=>{x.screen.material.emissive.setHex(n?0x0b4139:0x310707);x.screen.material.color.setHex(n?0x123b35:0x261116)});if(n)for(const l of scene.children.filter(o=>o.isPointLight))l.intensity=Math.min(l.intensity+0.12,3);if(n===1)say('HUB: ENERGÍA PARCIAL RESTAURADA');if(n===2)say('HUB: NUEVAS CONEXIONES // EL ARCHIVIST HA VUELTO');if(n===3)say('NÚCLEO RESTAURADO // SALIDA DISPONIBLE')}
+function updateHud(){$('#infection-bar').style.width=state.infection+'%';$('#infection-value').textContent=state.infection+'%';$('#objectives').innerHTML=`OBJETIVO // Contén ${state.completed.length}/3 amenazas<br>SECTORES // ${Object.keys(rooms).map(k=>rooms[k].title+(state.completed.includes(k)?' ✓':'')).join(' · ')}`;renderLists()}
+function failure(id){state.failed=true;monster.visible=true;monster.position.copy(camera.position).add(new THREE.Vector3(0,0,-2));const r=rooms[id];modal(`<div class="eyebrow">SIMULACIÓN DE INCIDENTE // ${r.title}</div><h3>INFECCIÓN CRÍTICA</h3><p>La amenaza consume las luces del sector. Este fallo forma parte del entrenamiento: los sectores ya contenidos se conservan.</p><p><b>Qué simulamos:</b> ${r.lesson}</p><p><b>Señales:</b> ${r.clues.slice(0,3).map(c=>c[0]).join(' · ')}.</p><p><b>Contención:</b> aísla el equipo afectado, conserva evidencias y restaura desde una fuente verificada. La dificultad ${state.difficulty==='easy'?'fácil prioriza la explicación; puedes volver a intentar sin perder sectores anteriores.':state.difficulty==='hard'?'difícil penaliza más los errores: compara cronología, origen y alcance antes de actuar.':'normal deja margen para investigar; reúne dos evidencias antes de decidir.'}</p>`,()=>restartRoom(), 'REINICIAR ESTA SALA')}
+function restartRoom(){const id=state.room;if(id!=='hub'){state.evidence=state.evidence.filter(x=>!x.startsWith(rooms[id].title+':'));state.inventory=state.inventory.filter(x=>!rooms[id].clues.some(c=>c[0]===x));}state.infection=0;state.failed=false;state.paused=false;state.started=true;if(id!=='hub'){const [x,z]=rooms[id].center;camera.position.set(x,1.7,z+7)}else camera.position.set(0,1.7,7);monster.visible=false;updateHud();renderer.domElement.requestPointerLock?.()}
+function exit(){if(state.completed.length<3){say('SALIDA BLOQUEADA // CONTÉN LOS TRES SECTORES');return}if(!state.final){say('EL NÚCLEO AÚN NO HA TERMINADO');return}screen(null);modal('<h3>FIN DEL REGISTRO</h3><p>¿La instalación está realmente limpia?</p><button id="new-game" class="primary">NUEVA PARTIDA</button>');$('#new-game').onclick=()=>{state.final=false;state.started=false;$('#menu').style.display='';screen('menu');$('#hud').classList.remove('visible');$('#crosshair').classList.remove('visible')};}
+function finalSequence(){if(state.final)return;state.final=true;ambient.intensity=.7;scene.fog.density=.004;modal('<div class="eyebrow">ALL THREATS CONTAINED</div><h3>SYSTEM RESTORED</h3><p>Las alarmas se apagan. Las luces recuperan su color. La salida está abierta.</p><p>El Archivist no responde.</p>',()=>{renderer.domElement.requestPointerLock?.();say('SYSTEM RESTORED // CAMINA HACIA LA SALIDA');endingTimer=setTimeout(()=>{if(!state.started)return;$('#damage').classList.add('flash');worldObjects.filter(x=>x.kind==='hubScreen').forEach(x=>{x.screen.material.emissive.setHex(0xff170d);x.screen.material.color.setHex(0xff321b)});monster.visible=true;monster.position.set(0,0,8.5);monster.scale.setScalar(1.15);say('UNKNOWN PROCESS // STILL RUNNING');setTimeout(()=>{$('#damage').classList.remove('flash');say('ARCHIVIST: “Si puedes verlo, probablemente ya sea demasiado tarde.”')},450);},6000)},'CONTINUAR');}
+function updateMonster(dt){if(!monster||!state.started||state.failed||state.final&&state.completed.length<3)return;monsterTimer+=dt;const interval=cfg[state.difficulty].monster;if(monsterTimer<interval)return;monsterTimer=0;const roll=Math.random();if(state.completed.length===3){monsterMode='RETIRADA';monster.visible=false;return}if(roll<.28){monsterMode='DESAPARICIÓN';monster.visible=false;setTimeout(()=>{if(!state.started||state.failed)return;monster.position.copy(randomCreaturePosition());monster.visible=true;monsterMode='APARICIÓN';setTimeout(()=>monsterMode='OBSERVACIÓN',1400)},1600)}else if(roll<.58){monsterMode='OBSERVACIÓN';monster.position.copy(randomCreaturePosition());monster.visible=true;const away=monster.position.distanceTo(camera.position);if(away<5){monster.visible=false}}else if(roll<.77){monsterMode='ACECHO';monster.position.copy(randomCreaturePosition());monster.visible=true;setTimeout(()=>{if(monsterMode==='ACECHO')monster.visible=false},2200)}else{monsterMode='ALERTA';monster.visible=true;monster.position.copy(randomCreaturePosition());if(state.difficulty==='hard'&&state.room!=='hub'&&performance.now()-lastThreat>30000){state.infection=Math.min(95,state.infection+3);lastThreat=performance.now();updateHud()}}}
+function movePlayer(dt){if(!state.started||state.paused||state.failed)return;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.z,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let v=new THREE.Vector3(s,0,-f);if(v.lengthSq())v.normalize().multiplyScalar((keys.ShiftLeft?6:3.3)*dt).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const p=camera.position.clone().add(v);if(!collides(p.x,p.z)){camera.position.x=p.x;camera.position.z=p.z}camera.position.y=1.7;camera.rotation.set(pitch,yaw,0,'YXZ')}
+function collides(x,z){const bounds=[[-10,10,-10,10],[-34,-14,-10,10],[14,34,-10,10],[-10,10,-40,-20]];let inside=bounds.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);if(!inside){ // corridors are traversable; block beyond their walls
+  const corridor1=Math.abs(x+5)<2.1&&z< -9&&z>-17;const corridor2=Math.abs(x)<2.1&&z< -9&&z>-17;const corridor3=Math.abs(x-5)<2.1&&z< -9&&z>-17;inside=corridor1||corridor2||corridor3;
+ }return !inside}
+function updateTarget(){const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);let best=null,dist=2.8;for(const o of interactables){if(!o.visible)continue;const h=ray.intersectObject(o,false);if(h.length&&h[0].distance<dist){best=o;dist=h[0].distance}}near=best;const el=$('#interaction');if(best){el.classList.add('visible');const u=best.userData;el.textContent=`[ E ] ${u.kind==='clue'?'RECOGER EVIDENCIA':u.kind==='console'?'ANALIZAR TERMINAL':u.kind==='door'?'ENTRAR // '+rooms[u.room].title:u.kind==='return'?'VOLVER AL HUB':u.kind==='exit'?'SALIR':u.title||'EXAMINAR'}`}else el.classList.remove('visible')}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(!state.paused){movePlayer(dt);updateMonster(dt);worldObjects.forEach((o,i)=>{if(o.light){o.light.intensity=o.base*(.88+.12*Math.sin(clock.elapsedTime*3+o.phase))}if(o.screen&&o.kind!=='hubScreen'){const infected=state.infection/100;o.screen.material.emissiveIntensity=.7+infected*2; if(o.kind==='board'){o.screen.material.emissive.setHex(infected>.55?0x9c1111:rooms[o.room].color)}}});if(monster.visible){monster.position.y=Math.sin(clock.elapsedTime*2)*.08;monster.rotation.y=Math.sin(clock.elapsedTime*.7)*.12}updateTarget()}renderer.render(scene,camera)}
+addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
+renderLists();$('#location').textContent='CENTRO // SECTOR 00';
