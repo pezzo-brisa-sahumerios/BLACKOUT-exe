@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>BLACKOUT.exe</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="vignette"></div>
+  <div id="damage"></div>
+
+  <section id="menu" class="screen active">
+    <canvas id="menu-canvas"></canvas>
+    <div class="menu-noise"></div>
+    <div class="menu-content">
+      <div class="eyebrow">ARCHIVE INCIDENT // 0x20-██</div>
+      <h1>BLACKOUT<span>.exe</span></h1>
+      <p class="subtitle">NO HAY CONEXIÓN SEGURA</p>
+      <button class="primary" id="start-btn">INICIAR PARTIDA</button>
+      <button id="difficulty-btn">DIFICULTAD: <b>NORMAL</b></button>
+      <button id="controls-btn">CONTROLES</button>
+      <button id="sound-btn">SONIDO: <b>ON</b></button>
+    </div>
+  </section>
+
+  <section id="difficulty" class="screen">
+    <div class="panel difficulty-panel">
+      <div class="eyebrow">SELECT PROTOCOL</div>
+      <h2>SELECCIONA UNA DIFICULTAD</h2>
+      <div class="difficulty-grid">
+        <button data-difficulty="easy"><strong>EXPLORADOR</strong><span>FÁCIL</span><small>Guía clara · Amenazas leves · Más tiempo</small></button>
+        <button class="selected" data-difficulty="normal"><strong>SUPERVIVIENTE</strong><span>NORMAL</span><small>Presión moderada · Pistas indirectas</small></button>
+        <button data-difficulty="hard"><strong>PROTOCOLO DE EXTINCIÓN</strong><span>DIFÍCIL</span><small>Pocas pistas · Recursos limitados · Riesgos altos</small></button>
+      </div>
+      <button class="back" id="difficulty-back">VOLVER</button>
+    </div>
+  </section>
+
+  <section id="modal" class="screen">
+    <div class="panel">
+      <div id="modal-content"></div>
+      <button class="primary" id="modal-close">CONTINUAR</button>
+    </div>
+  </section>
+
+  <div id="hud">
+    <div id="threat"><span>INFECCIÓN</span><div><i id="infection-bar"></i></div><b id="infection-value">0%</b></div>
+    <div id="location">CENTRO // SECTOR 00</div>
+    <div id="objectives"></div>
+  </div>
+
+  <div id="interaction">[ E ] INTERACTUAR</div>
+  <div id="crosshair"></div>
+
+  <aside id="inventory">
+    <header><span>INVENTARIO</span><b>I</b></header>
+    <div id="inventory-items"></div>
+  </aside>
+
+  <aside id="evidence">
+    <header><span>REGISTRO DE EVIDENCIAS</span><b>L</b></header>
+    <div id="evidence-items"></div>
+  </aside>
+
+  <div id="toast"></div>
+
+  <div id="mobile-controls">
+    <div id="joystick"><i></i></div>
+    <button id="mobile-look">◉</button>
+    <button id="mobile-interact">E</button>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
