@@ -1,33 +1,23 @@
 # BLACKOUT.exe
 
-Escape room 3D de terror y supervivencia informática construido con JavaScript y Three.js. Investiga tres incidentes de malware en primera persona, reúne evidencias y contiene las amenazas que acechan en una instalación 3D conectada.
+Escape room de terror en primera persona, creado con JavaScript y Three.js. Cada incidente tiene una sala con arquitectura, luz, color, registros y una criatura propios. Investiga y contiene ransomware, troyano y gusano; sus respuestas son simulaciones educativas y no ejecutan malware ni acceden a archivos reales.
 
 ## Ejecutar
 
-Sirve los archivos con Python o abre el proyecto con Live Server. Three.js y las fuentes requieren conexión a Internet.
+Sirve la carpeta desde un servidor local (Three.js se carga desde jsDelivr):
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Visita `http://localhost:8080`.
+Abre `http://localhost:8080`.
 
 ## Controles
 
-- **WASD / flechas:** moverse; **ratón:** mirar (clic en el mundo para capturar el cursor).
-- **E:** interactuar; **I:** inventario; **L:** evidencias; **Shift:** correr; **Esc:** pausar/liberar cursor.
-- Móvil: joystick, zona de mirada y acción táctil **E**.
+- WASD/flechas: moverse; ratón: mirar; E: interactuar.
+- I: inventario; L: evidencias; Shift: correr; Esc: pausa.
+- Móvil: joystick, botón MIRAR y botón E.
 
-En menú, **Iniciar partida** abre el selector; selecciona una dificultad y pulsa **Comenzar partida**. Los botones de audio y controles funcionan también antes de empezar. En el juego, camina por los corredores del HUB para acceder a las tres salas, reúne evidencias y activa los terminales. Vuelve al HUB después de contener las amenazas.
+En el menú, **Iniciar partida** abre el selector de dificultad. Elige una opción y pulsa **Comenzar partida**. Explora el HUB, atraviesa sus pasillos y accede a las salas en cualquier orden. Registra evidencias, consulta al Archivist y analiza el terminal de cada sala. Normal y difícil incluyen un temporizador; la persecución es ocasional y controlada, no continua. Contén las tres amenazas y camina hasta la salida para activar el final.
 
-La dificultad altera iluminación, evidencias necesarias, presión temporal y penalización por errores. En fácil no hay cuenta atrás; normal y difícil aplican presión. El juego es una simulación educativa: no accede a archivos reales ni ejecuta malware.
-
-La ilustración de portada `assets/blackout-hero.svg` recrea la composición roja de la referencia con arte vectorial local para que no dependa de un alojamiento externo.
-
-## ZIP
-
-Descarga el código desde **Code → Download ZIP** en GitHub. Rama de expansión:
-
-`https://github.com/pezzo-brisa-sahumerios/BLACKOUT-exe/archive/refs/heads/feature/blackout-escape-room-expansion.zip`
-
-Proyecto distribuido bajo licencia MIT.
+La portada utiliza el arte vectorial local `assets/blackout-hero.svg`. Puedes obtener el proyecto en GitHub con **Code → Download ZIP** o descargar directamente la rama `feature/blackout-escape-room-expansion`.
