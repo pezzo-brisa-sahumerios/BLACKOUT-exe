@@ -1,34 +1,33 @@
 # BLACKOUT.exe
 
-Escape room 3D de terror y supervivencia informática construido con JavaScript y Three.js. Explora una instalación aislada, investiga ransomware, un troyano y un gusano, reúne pruebas y toma decisiones de contención mientras criaturas originales acechan los sectores.
+Escape room 3D de terror y supervivencia informática construido con JavaScript y Three.js. Investiga tres incidentes de malware en primera persona, reúne evidencias y contiene las amenazas que acechan en una instalación 3D conectada.
 
 ## Ejecutar
 
-Requiere conexión a internet para descargar Three.js desde jsDelivr. No necesita instalación de dependencias ni compilación.
+Necesitas un navegador moderno con WebGL y conexión para descargar Three.js y las fuentes web. No requiere instalar paquetes.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Abre `http://localhost:8080` (o usa Live Server en VS Code). También puedes descargar el ZIP desde la pestaña **Code → Download ZIP** del repositorio.
+Abre `http://localhost:8080` o usa Live Server en VS Code.
 
 ## Controles
 
-- **WASD / flechas:** movimiento; **ratón:** mirar (clic en el juego para capturar el cursor).
-- **E:** interactuar; **I:** inventario; **L:** registro de evidencias; **Shift:** correr; **Esc:** pausar/liberar cursor.
-- En pantallas táctiles: joystick, botón de mirada y botón E.
+- **WASD / flechas:** movimiento; **ratón:** mirar (clic para capturar cursor).
+- **E:** interactuar; **I:** inventario; **L:** evidencias; **Shift:** correr; **Esc:** pausa.
+- Móvil: joystick, botón de mirada y acción táctil **E**.
 
-## Partida
+## Cómo jugar
 
-1. Elige dificultad en el menú.
-2. Explora el HUB y entra a cualquiera de los tres sectores; reúne pistas interactuando con objetos brillantes.
-3. Analiza el terminal del sector. La cantidad de evidencias necesarias y el costo del error dependen de la dificultad.
-4. Contén las tres amenazas en cualquier orden y regresa al HUB para alcanzar la salida.
+Elige dificultad; el sector seleccionado se inicia automáticamente. Explora el HUB y recorre los pasillos hacia ransomware, troyano y gusano, en cualquier orden. Mira objetos y usa E para leer notas, recoger evidencias, abrir cajones o analizar terminales. Las pistas y decisiones afectan la infección. Contén las tres amenazas y vuelve a la salida del HUB.
 
-La partida conserva el progreso entre sectores durante la sesión. Si la infección llega al máximo, se reinicia la sala actual y se mantienen los sectores ya contenidos.
+La dificultad altera iluminación, evidencias requeridas, presión temporal y penalización por errores. En fácil no hay cuenta atrás; normal y difícil aplican presión. El progreso de la sesión se conserva en almacenamiento local; reiniciar una sala no borra los sectores contenidos.
 
-## Compatibilidad
+## ZIP
 
-Navegador moderno con WebGL 2 y conexión para cargar Three.js. En escritorio se recomienda Chrome, Firefox o Edge actualizado. Los controles táctiles están disponibles en móviles compatibles.
+Descarga el código desde **Code → Download ZIP** en GitHub. Para obtener la rama de expansión directamente:
+
+`https://github.com/pezzo-brisa-sahumerios/BLACKOUT-exe/archive/refs/heads/feature/blackout-escape-room-expansion.zip`
 
 Proyecto distribuido bajo licencia MIT.
