@@ -4,29 +4,29 @@ Escape room 3D de terror y supervivencia informática construido con JavaScript 
 
 ## Ejecutar
 
-Necesitas un navegador moderno con WebGL y conexión para descargar Three.js y las fuentes web. No requiere instalar paquetes.
+Sirve los archivos con Python o abre el proyecto con Live Server. Three.js y las fuentes requieren conexión a Internet.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Abre `http://localhost:8080` o usa Live Server en VS Code.
+Visita `http://localhost:8080`.
 
 ## Controles
 
-- **WASD / flechas:** movimiento; **ratón:** mirar (clic para capturar cursor).
-- **E:** interactuar; **I:** inventario; **L:** evidencias; **Shift:** correr; **Esc:** pausa.
-- Móvil: joystick, botón de mirada y acción táctil **E**.
+- **WASD / flechas:** moverse; **ratón:** mirar (clic en el mundo para capturar el cursor).
+- **E:** interactuar; **I:** inventario; **L:** evidencias; **Shift:** correr; **Esc:** pausar/liberar cursor.
+- Móvil: joystick, zona de mirada y acción táctil **E**.
 
-## Cómo jugar
+En menú, **Iniciar partida** abre el selector; selecciona una dificultad y pulsa **Comenzar partida**. Los botones de audio y controles funcionan también antes de empezar. En el juego, camina por los corredores del HUB para acceder a las tres salas, reúne evidencias y activa los terminales. Vuelve al HUB después de contener las amenazas.
 
-Elige dificultad; el sector seleccionado se inicia automáticamente. Explora el HUB y recorre los pasillos hacia ransomware, troyano y gusano, en cualquier orden. Mira objetos y usa E para leer notas, recoger evidencias, abrir cajones o analizar terminales. Las pistas y decisiones afectan la infección. Contén las tres amenazas y vuelve a la salida del HUB.
+La dificultad altera iluminación, evidencias necesarias, presión temporal y penalización por errores. En fácil no hay cuenta atrás; normal y difícil aplican presión. El juego es una simulación educativa: no accede a archivos reales ni ejecuta malware.
 
-La dificultad altera iluminación, evidencias requeridas, presión temporal y penalización por errores. En fácil no hay cuenta atrás; normal y difícil aplican presión. El progreso de la sesión se conserva en almacenamiento local; reiniciar una sala no borra los sectores contenidos.
+La ilustración de portada `assets/blackout-hero.svg` recrea la composición roja de la referencia con arte vectorial local para que no dependa de un alojamiento externo.
 
 ## ZIP
 
-Descarga el código desde **Code → Download ZIP** en GitHub. Para obtener la rama de expansión directamente:
+Descarga el código desde **Code → Download ZIP** en GitHub. Rama de expansión:
 
 `https://github.com/pezzo-brisa-sahumerios/BLACKOUT-exe/archive/refs/heads/feature/blackout-escape-room-expansion.zip`
 
