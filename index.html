@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101214">
   <title>BLACKOUT.exe // INCIDENT 0x20</title>
-  <link rel="stylesheet" href="style.css?v=escape-room-1">
+  <link rel="stylesheet" href="style.css?v=blackout-entry-fix-2">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -14,7 +14,6 @@
       <div class="eyebrow">ARCHIVE INCIDENT // 0x20-██</div><h1>BLACKOUT<span>.exe</span></h1>
       <p class="subtitle">NO HAY CONEXIÓN SEGURA</p><p class="menu-copy">Tres amenazas. Un sistema aislado.<br><i>Algo te está observando.</i></p>
       <button class="primary" id="start-btn">INICIAR PARTIDA <span>↗</span></button>
-      <button id="continue-btn" hidden>CONTINUAR PARTIDA</button>
       <button id="difficulty-btn">DIFICULTAD <b id="difficulty-label">SUPERVIVIENTE</b></button>
       <button id="controls-btn">CONTROLES</button><button id="sound-btn">SONIDO <b>ON</b></button>
       <div class="menu-foot">UN SIMULADOR DE INCIDENTES // BUILD 1.4</div>
@@ -34,5 +33,6 @@
   <aside id="evidence"><header>EVIDENCIAS <b>L</b></header><div id="evidence-items"></div></aside>
   <div id="toast" role="status"></div>
   <div id="mobile-controls"><div id="joystick"><i></i></div><button id="mobile-look">MIRAR</button><button id="mobile-interact">E</button></div>
-  <script type="module" src="src/escape-room.js?v=escape-room-1"></script>
+  <!-- IMPORTANT: main.js is the existing application entrypoint. escape-room.js did not exist. -->
+  <script type="module" src="src/main.js?v=blackout-entry-fix-2"></script>
 </body></html>
