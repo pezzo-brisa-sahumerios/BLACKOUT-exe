@@ -1,31 +1,25 @@
 # BLACKOUT.exe
 
-Escape room 3D de terror y supervivencia informática inspirado en ransomware, troyanos y gusanos.
-
-## Controles
-
-- **WASD / flechas:** movimiento
-- **Ratón:** mirada
-- **E:** interactuar
-- **I:** inventario
-- **L:** evidencias
-- **Shift:** correr
+Juego de terror educativo en primera persona creado con Three.js. Esta versión está publicada en la rama principal (`main`).
 
 ## Ejecutar
 
-Se puede abrir `index.html` con Live Server o servir el directorio:
+Inicia un servidor local desde esta carpeta:
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Luego visitar `http://localhost:8080`.
+Abre `http://localhost:8080` en Opera/Chrome/Firefox. Requiere WebGL y conexión para cargar Three.js desde jsDelivr.
 
-## Créditos
+## Controles
 
-Documentación a nombre de:
-- Pezzo Brisa
-- Benzrihen Dylan
-- Giraldes Agustin
+- WASD o flechas: moverse; ratón: mirar; E: interactuar.
+- I: inventario; L: evidencias; Shift: correr; Esc: pausar.
+- Móvil: joystick, MIRAR y E.
 
-Proyecto distribuido bajo licencia MIT.
+## Inicio y juego
+
+`Iniciar partida` abre la selección de dificultad. Selecciona una opción y pulsa `Comenzar partida`; luego `Entrar` para comenzar. Recorre el HUB, interactúa con las puertas de Ransomware, Troyano y Gusano, reúne pruebas mirando los objetos y pulsando E, consulta al Archivist y usa el terminal de cada sala. Contén las tres amenazas y camina hacia la salida del HUB.
+
+Las salas tienen arte procedural 3D e iluminación clara con estética de emergencia. Las dificultades cambian iluminación, pruebas necesarias, tiempo y agresividad de la amenaza. En fácil no hay temporizador.
