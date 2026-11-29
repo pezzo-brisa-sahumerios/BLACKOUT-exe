@@ -1,25 +1,32 @@
 # BLACKOUT.exe
 
-Juego de terror educativo en primera persona creado con Three.js. Esta versión está publicada en la rama principal (`main`).
+Escape room 3D de terror educativo en primera persona, creado con JavaScript y Three.js. Investiga tres incidentes de malware en habitaciones conectadas, reúne evidencias y responde antes de que aumente la infección.
 
 ## Ejecutar
 
-Inicia un servidor local desde esta carpeta:
+Requiere navegador compatible con WebGL y conexión a internet para cargar Three.js desde jsDelivr. No requiere instalar paquetes.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Abre `http://localhost:8080` en Opera/Chrome/Firefox. Requiere WebGL y conexión para cargar Three.js desde jsDelivr.
+Abre `http://localhost:8080`.
 
 ## Controles
 
-- WASD o flechas: moverse; ratón: mirar; E: interactuar.
-- I: inventario; L: evidencias; Shift: correr; Esc: pausar.
-- Móvil: joystick, MIRAR y E.
+- **WASD / flechas:** moverse; **ratón:** mirar (clic para capturar el cursor).
+- **E:** interactuar; **I:** inventario; **L:** evidencias; **Shift:** correr; **Esc:** pausar.
+- Móvil: joystick, zona de mirada y botón **E**.
 
-## Inicio y juego
+## Partida
 
-`Iniciar partida` abre la selección de dificultad. Selecciona una opción y pulsa `Comenzar partida`; luego `Entrar` para comenzar. Recorre el HUB, interactúa con las puertas de Ransomware, Troyano y Gusano, reúne pruebas mirando los objetos y pulsando E, consulta al Archivist y usa el terminal de cada sala. Contén las tres amenazas y camina hacia la salida del HUB.
+1. Elige dificultad y pulsa **Comenzar partida**; después pulsa **Entrar**.
+2. En el HUB, interactúa con una puerta para visitar cualquier sala. Los sectores se pueden resolver en cualquier orden.
+3. Mira los objetos y pulsa **E** para recoger pruebas. El terminal solo permite contener la amenaza con la evidencia necesaria según la dificultad.
+4. Consulta al Archivist desde el HUB. Los errores aumentan la infección; al completar los tres sectores, vuelve al HUB y usa la salida.
 
-Las salas tienen arte procedural 3D e iluminación clara con estética de emergencia. Las dificultades cambian iluminación, pruebas necesarias, tiempo y agresividad de la amenaza. En fácil no hay temporizador.
+El progreso de la sesión puede reanudarse con **Continuar partida** desde el mismo navegador. Las dificultades cambian iluminación, pruebas necesarias, penalización, temporizador y frecuencia de amenazas. La simulación es educativa: no toca archivos reales ni ejecuta malware.
+
+## Tecnología y límites
+
+JavaScript ES modules, Three.js 0.160 y WebAudio procedural; sin pipeline de compilación. Los escenarios, props y criaturas son geometría procedural, no assets de captura de movimiento. El rendimiento y WebGL dependen del navegador y del equipo. No se debe considerar validado en Opera hasta ejecutar allí el recorrido completo.
